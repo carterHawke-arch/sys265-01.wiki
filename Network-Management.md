@@ -99,8 +99,8 @@ sudo firewall-cmd --list-all
 * SNMP Modules: Check required modules
 * Bind Interface: Select LAN
 * Community String: SYS265
-* System Location: SYS265 Lab
-* System Contact: Your Name <your.email@example.com>
+* System Location: home
+* System Contact: carter
 
 Click Save and red restart arrow
 
