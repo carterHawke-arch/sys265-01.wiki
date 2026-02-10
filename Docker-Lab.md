@@ -100,4 +100,19 @@ PortX: 32768
 ## Dockerized Wordpress
 
 [Quickstart: Compose and WordPress](https://github.com/docker/awesome-compose/tree/master/wordpress-mysql)
+```
+mkdir ~/wordpress-docker
+cd ~/wordpress-docker
+vi docker-compose.yml
+```
+Paste the compose.yaml file content into the docker-compose.yml, write and quit (:wq)
+
+Start the containers
+```
+docker-compose up -d
+```
+From mgmt01 navigate to http://docker01-carter:80
+
+complete wordpress installation and setup.
+
 
