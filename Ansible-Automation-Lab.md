@@ -191,3 +191,190 @@ Successfully SSH'd from controller into mgmt01 landing at a PowerShell prompt:
 ```bash
 ssh carter.hawke-adm@carter.local@mgmt01-carter
 ```
+
+## Deliverable 10 – win_ping to mgmt01
+
+### Inventory Setup
+
+Add a `[windows]` group and its variables to `~/ansible/inventory.txt`:
+
+```ini
+ansible1-yourname
+
+[webmin]
+ansible2-yourname
+
+[windows]
+mgmt01-yourname
+
+[windows:vars]
+ansible_shell_type=powershell
+```
+
+### Run win_ping
+
+```bash
+ansible windows -i inventory.txt -m win_ping \
+  -u yourname.yourlastname-adm@yourdomain.local --ask-pass
+```
+
+**Expected output:**
+
+```
+mgmt01-yourname | SUCCESS => {
+    "changed": false,
+    "ping": "pong"
+}
+```
+
+> **Note:** Ansible uses SSH (not WinRM) to connect to Windows hosts. Make sure OpenSSH Server is running and PowerShell is set as the default SSH shell on mgmt01.
+
+---
+
+## Deliverable 11 – win_ping to wks1 and mgmt01
+
+### Add wks1 to Inventory
+
+```ini
+[windows]
+mgmt01-yourname
+wks1-yourname
+```
+
+### Handle Host Key Checking Error
+
+If you receive an error like:
+> *"Using a SSH password instead of a key is not possible because Host Key checking is enabled..."*
+
+Create `~/ansible/ansible.cfg` to disable host key checking:
+
+```ini
+[defaults]
+host_key_checking = false
+```
+
+Alternatively, SSH into wks1 manually first to accept the host key:
+
+```bash
+ssh yourname-adm@wks1-yourname
+```
+
+### Rerun win_ping
+
+```bash
+ansible windows -i inventory.txt -m win_ping \
+  -u yourname.yourlastname-adm@yourdomain.local --ask-pass
+```
+
+**Expected output:**
+
+```
+mgmt01-yourname | SUCCESS => {
+    "changed": false,
+    "ping": "pong"
+}
+wks1-yourname | SUCCESS => {
+    "changed": false,
+    "ping": "pong"
+}
+```
+
+---
+
+## Deliverable 12 – Software Deployment with win_chocolatey (Firefox & 7-Zip)
+
+### Create the Playbook
+
+Create `~/ansible/roles/windows_software.yml`:
+
+```yaml
+---
+- name: install windows applications
+  hosts: windows
+  tasks:
+    - name: Install Firefox and 7zip
+      win_chocolatey:
+        name:
+          - firefox
+          - 7zip
+        state: present
+```
+
+### Run the Playbook
+
+```bash
+ansible-playbook -i inventory.txt roles/windows_software.yml \
+  -u yourname.yourlastname-adm@yourdomain.local --ask-pass
+```
+
+**Expected output:**
+
+```
+PLAY [install windows applications] ******************************************
+
+TASK [Gathering Facts] *******************************************************
+ok: [mgmt1-yourname]
+ok: [wks1-yourname]
+
+TASK [Install Firefox and 7zip] **********************************************
+[WARNING]: Chocolatey was missing from this system, so it was installed during this task run.
+changed: [wks1-yourname]
+changed: [mgmt1-yourname]
+
+PLAY RECAP *******************************************************************
+mgmt1-yourname  : ok=2  changed=1  unreachable=0  failed=0
+wks1-yourname   : ok=2  changed=1  unreachable=0  failed=0
+```
+
+> **Warning:** The public Chocolatey servers rate-limit connections. If you get a failure, wait before retrying.
+
+---
+
+## Deliverable 13 – Add Notepad++ and Verify Installation
+
+### Update the Playbook
+
+Edit `~/ansible/roles/windows_software.yml` to add `notepadplusplus`:
+
+```yaml
+---
+- name: install windows applications
+  hosts: windows
+  tasks:
+    - name: Install Firefox, 7zip, and Notepad++
+      win_chocolatey:
+        name:
+          - firefox
+          - 7zip
+          - notepadplusplus
+        state: present
+```
+
+### Rerun the Playbook
+
+```bash
+ansible-playbook -i inventory.txt roles/windows_software.yml \
+  -u yourname.yourlastname-adm@yourdomain.local --ask-pass
+```
+
+### Verify Installed Packages on mgmt01
+
+SSH into mgmt01 and list Chocolatey packages:
+
+```powershell
+C:\ProgramData\chocolatey\bin\choco.exe list --local-only
+```
+
+**Expected output (packages installed):**
+
+```
+7zip 19.0
+chocolatey 0.10.15
+Firefox 86.0
+notepadplusplus 7.9.3
+7 packages installed.
+```
+
+---
+
+
